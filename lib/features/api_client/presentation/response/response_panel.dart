@@ -384,6 +384,24 @@ class _BodyViewState extends ConsumerState<_BodyView> {
     }
   }
 
+  /// Ctrl+F: with text selected in the body, opens the search with that
+  /// text and runs it; otherwise toggles the search box.
+  void _find() {
+    final selected = _controller?.selectedText ?? '';
+    if (selected.trim().isEmpty || selected.contains('\n')) {
+      _toggleSearch();
+      return;
+    }
+    _searchDebounce?.cancel();
+    _searchController.value = TextEditingValue(
+      text: selected,
+      selection: TextSelection(baseOffset: 0, extentOffset: selected.length),
+    );
+    _controller?.search(selected);
+    setState(() => _searchOpen = true);
+    _searchFocus.requestFocus();
+  }
+
   void _toggleSearch() {
     setState(() => _searchOpen = !_searchOpen);
     if (_searchOpen) {
@@ -412,7 +430,7 @@ class _BodyViewState extends ConsumerState<_BodyView> {
           LogicalKeyboardKey.keyF,
           meta: PlatformKeys.isMac,
           control: !PlatformKeys.isMac,
-        ): _toggleSearch,
+        ): _find,
       },
       child: Focus(
         child: Column(
