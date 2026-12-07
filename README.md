@@ -37,11 +37,12 @@ It's a Postman alternative with its own design, code and assets. It can import P
 | ⌘ Enter | Send | ⌘ . | Cancel request |
 | ⌘ S / ⌘ ⇧ S | Save / Save as | ⌘ T | New tab |
 | ⌘ W | Close tab | ⌘ D | Duplicate tab |
-| ⌘ L | Focus URL | ⌘ K | Search sidebar |
+| ⌘ L | Focus URL | ⌘ K / ⌘ P | Search sidebar |
 | ⌘ ⇧ ] / [ | Next / previous tab | ⌘ B | Toggle sidebar |
 | ⌘ O | Import collection | ⌘ I | Import cURL |
 | ⌘ ⇧ C | Copy as cURL | ⌘ , | Settings |
-| ⌘ F | Find in response body | ⌘ ⇧ N / E | New collection / environment |
+| ⌘ F | Find in response body (selection prefilled) | ⌘ ⇧ N / E | New collection / environment |
+| ⌘ Home / ⌘ End | Top / bottom of response body | | |
 
 ## Architecture
 
