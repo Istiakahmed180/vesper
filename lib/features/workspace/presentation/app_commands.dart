@@ -49,8 +49,19 @@ enum AppCommand {
   };
 
   /// Cmd on macOS, Ctrl on Windows.
-  SingleActivator get activator => SingleActivator(
-    logicalKey,
+  SingleActivator get activator => _primary(logicalKey, shift: shift);
+
+  /// Extra shortcuts for the command besides [activator]. Not shown in menus.
+  List<SingleActivator> get aliases => switch (this) {
+    AppCommand.search => [_primary(LogicalKeyboardKey.keyP)],
+    _ => const [],
+  };
+
+  static SingleActivator _primary(
+    LogicalKeyboardKey key, {
+    bool shift = false,
+  }) => SingleActivator(
+    key,
     meta: PlatformKeys.isMac,
     control: !PlatformKeys.isMac,
     shift: shift,

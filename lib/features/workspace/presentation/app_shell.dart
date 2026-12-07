@@ -213,18 +213,19 @@ class _AppShellState extends ConsumerState<AppShell> with WindowListener {
     );
 
     // Keyboard shortcuts: handled by the native menu bar on macOS, otherwise here.
-    if (!nativeMenus) {
-      content = CallbackShortcuts(
-        bindings: {
-          for (final c in AppCommand.values) c.activator: () => runner.run(c),
-        },
-        child: Focus(focusNode: _shellFocus, autofocus: true, child: content),
-      );
-    } else {
-      content = PlatformMenuBar(
-        menus: _menus(runner),
-        child: Focus(focusNode: _shellFocus, autofocus: true, child: content),
-      );
+    // Aliases (e.g. Ctrl+P for search) are bound here on every platform.
+    final bindings = <ShortcutActivator, VoidCallback>{
+      if (!nativeMenus)
+        for (final c in AppCommand.values) c.activator: () => runner.run(c),
+      for (final c in AppCommand.values)
+        for (final a in c.aliases) a: () => runner.run(c),
+    };
+    content = CallbackShortcuts(
+      bindings: bindings,
+      child: Focus(focusNode: _shellFocus, autofocus: true, child: content),
+    );
+    if (nativeMenus) {
+      content = PlatformMenuBar(menus: _menus(runner), child: content);
     }
     return content;
   }
