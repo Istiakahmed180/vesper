@@ -1,9 +1,14 @@
+import 'dart:async';
+
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../features/api_client/domain/services/variable_resolver.dart';
 import 'variable_autocomplete.dart';
+import 'variable_popover.dart';
 import 'variable_scope.dart';
 import 'variable_text_controller.dart';
 
@@ -83,8 +88,42 @@ class _VariableFieldState extends ConsumerState<VariableField> {
     }
   }
 
+  /// Where the last pointer press in the field landed, to place the popover.
+  Offset? _pointer;
+  Timer? _tapTimer;
+
+  /// A click inside a `{{variable}}` opens a popover to view or change its
+  /// value. Waits out a double click so selecting a word still works.
+  void _onTap() {
+    final anchor = _pointer;
+    _tapTimer?.cancel();
+    if (anchor == null || widget.obscure || !widget.enabled) return;
+    final tapped = _controller.value;
+    _tapTimer = Timer(kDoubleTapTimeout, () => _openPopover(anchor, tapped));
+  }
+
+  Future<void> _openPopover(Offset anchor, TextEditingValue tapped) async {
+    // Skip when the user typed, selected or moved on since the click.
+    if (!mounted || _controller.value != tapped) return;
+    final selection = _controller.selection;
+    if (!selection.isValid || !selection.isCollapsed) return;
+    final offset = selection.baseOffset;
+    final match = VariableResolver.pattern
+        .allMatches(_controller.text)
+        .where((m) => m.start < offset && offset < m.end)
+        .firstOrNull;
+    if (match == null) return;
+    await showVariablePopover(
+      context,
+      name: match.group(1)!,
+      collectionId: VariableScope.collectionIdOf(context),
+      anchor: anchor,
+    );
+  }
+
   @override
   void dispose() {
+    _tapTimer?.cancel();
     _ownFocus?.dispose();
     _controller.dispose();
     super.dispose();
@@ -110,6 +149,7 @@ class _VariableFieldState extends ConsumerState<VariableField> {
       enabled: widget.enabled,
       onChanged: widget.onChanged,
       onSubmitted: widget.onSubmitted,
+      onTap: _onTap,
       obscureText: widget.obscure,
       maxLines: widget.obscure ? 1 : widget.maxLines,
       minLines: 1,
@@ -133,7 +173,10 @@ class _VariableFieldState extends ConsumerState<VariableField> {
       onChanged: widget.onChanged,
       hideCredentials: !widget.suggestCredentials,
       suggestions: widget.suggestions,
-      child: field,
+      child: Listener(
+        onPointerDown: (e) => _pointer = e.position,
+        child: field,
+      ),
     );
   }
 }
