@@ -43,17 +43,15 @@ class _PopoverLayout extends SingleChildLayoutDelegate {
 
   @override
   Offset getPositionForChild(Size size, Size child) {
-    final x = (anchor.dx - 24).clamp(
-      _margin,
-      math.max(_margin, size.width - child.width - _margin),
-    );
+    final maxX = math.max(_margin, size.width - child.width - _margin);
+    final maxY = math.max(_margin, size.height - child.height - _margin);
     var y = anchor.dy + 14;
     if (y + child.height > size.height - _margin) {
       y = anchor.dy - child.height - 14;
     }
     return Offset(
-      x,
-      y.clamp(_margin, math.max(_margin, size.height - child.height - _margin)),
+      (anchor.dx - 24).clamp(_margin, maxX).toDouble(),
+      y.clamp(_margin, maxY).toDouble(),
     );
   }
 
