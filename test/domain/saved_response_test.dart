@@ -114,7 +114,9 @@ void main() {
       final same = SavedResponse.fromJson(e.toJson());
       expect(same.id, e.id);
       expect(same.name, 'Ok');
-      expect(same.headers.single, const MapEntry('x-a', 'b'));
+      // MapEntry has no value equality; compare its parts.
+      expect(same.headers.single.key, 'x-a');
+      expect(same.headers.single.value, 'b');
       expect(same.body, 'hi');
       expect(SavedResponse.fromJson(e.toJson(), keepId: false).id, isNot(e.id));
     });
