@@ -698,9 +698,28 @@ class _CodeViewState extends State<CodeView> {
       return KeyEventResult.handled;
     }
 
+    final lines = _c.body.lines;
+    // Ctrl+Home / Ctrl+End (Cmd+Up / Cmd+Down on macOS too) jump to the
+    // start / end of the document, skipping folded-away lines.
+    final toStart =
+        primary &&
+        (key == LogicalKeyboardKey.home ||
+            Platform.isMacOS && key == LogicalKeyboardKey.arrowUp);
+    final toEnd =
+        primary &&
+        (key == LogicalKeyboardKey.end ||
+            Platform.isMacOS && key == LogicalKeyboardKey.arrowDown);
+    if ((toStart || toEnd) && _rows.isNotEmpty) {
+      final line = toStart ? _rows.first.line : _rows.last.line;
+      final target = CodePosition(line, toStart ? 0 : lines[line].length);
+      _c.moveCaret(target, extend: shift && _c.caret != null);
+      _restartBlink();
+      WidgetsBinding.instance.addPostFrameCallback((_) => _revealCaret());
+      return KeyEventResult.handled;
+    }
+
     final caret = _c.caret;
     if (caret == null) return KeyEventResult.ignored;
-    final lines = _c.body.lines;
     CodePosition vertical(int delta) {
       final index = _rowIndexOf(caret);
       if (index == -1) return caret;
