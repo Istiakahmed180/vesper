@@ -129,7 +129,23 @@ class PostmanCollectionImporter implements CollectionImporter {
       );
     }
     final req = (raw! as Map).cast<String, Object?>();
-    final url = _url(req['url'], counter);
+    var url = _url(req['url'], counter);
+    // `url.raw` leaves out disabled query rows, so the `query` list wins.
+    final query = req['url'] is Map && (req['url']! as Map)['query'] is List
+        ? (req['url']! as Map).cast<String, Object?>().objList('query')
+        : null;
+    final params = query == null
+        ? UrlUtils.paramsFromUrl(url, const [])
+        : [
+            for (final q in query)
+              KeyValue(
+                key: counter.text(q['key']),
+                value: counter.text(q['value']),
+                enabled: !q.boolean('disabled'),
+                description: _description(q['description']),
+              ),
+          ];
+    if (query != null) url = UrlUtils.urlWithParams(url, params);
     final headers = [
       for (final h in req.objList('header'))
         KeyValue(
@@ -143,7 +159,7 @@ class PostmanCollectionImporter implements CollectionImporter {
       name: name,
       method: HttpMethod.parse(req.str('method', 'GET')),
       url: url,
-      params: UrlUtils.paramsFromUrl(url, const []),
+      params: params,
       headers: headers,
       body: _body(req.objOrNull('body'), counter, warnings),
       // Postman requests without an auth block inherit from their parent.
@@ -188,11 +204,7 @@ class PostmanCollectionImporter implements CollectionImporter {
       final protocol = m.str('protocol');
       final host = m['host'] is List ? m.list('host').join('.') : m.str('host');
       final path = m['path'] is List ? m.list('path').join('/') : m.str('path');
-      final query = m
-          .objList('query')
-          .map((q) => '${q.str('key')}=${q.str('value')}')
-          .join('&');
-      return '${protocol.isEmpty ? '' : '$protocol://'}$host${path.isEmpty ? '' : '/$path'}${query.isEmpty ? '' : '?$query'}';
+      return '${protocol.isEmpty ? '' : '$protocol://'}$host${path.isEmpty ? '' : '/$path'}';
     }
     return '';
   }

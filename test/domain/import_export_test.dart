@@ -243,6 +243,41 @@ void main() {
       });
     });
 
+    test('imports disabled query params missing from the raw url', () {
+      final result = service.parseCollection({
+        'info': {'name': 'Q'},
+        'item': [
+          {
+            'name': 'Overview',
+            'request': {
+              'method': 'GET',
+              'url': {
+                'raw': '{{api_url}}/overview?mode=live',
+                'host': ['{{api_url}}'],
+                'path': ['overview'],
+                'query': [
+                  {'key': 'mode', 'value': 'live'},
+                  {
+                    'key': 'period',
+                    'value': 'this_month',
+                    'description': 'today | 7d',
+                    'disabled': true,
+                  },
+                ],
+              },
+            },
+          },
+        ],
+      });
+      final request = (result.value.items.single as RequestItem).request;
+      expect(request.url, '{{api_url}}/overview?mode=live');
+      expect(request.params.map((p) => (p.key, p.value, p.enabled)), [
+        ('mode', 'live', true),
+        ('period', 'this_month', false),
+      ]);
+      expect(request.params[1].description, 'today | 7d');
+    });
+
     test('reports ignored scripts', () {
       final result = service.parseCollection(postman);
       expect(result.warnings.any((w) => w.contains('2 script(s)')), isTrue);
